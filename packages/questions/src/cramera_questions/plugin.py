@@ -75,12 +75,13 @@ class QuestionsModule(StrEnum):
 
 class QuestionsDependency(StrEnum):
     """
-    The top-level modules answering questions needs.
+    The modules answering questions needs.
     """
 
-    KRROOD = "krrood"
+    KRROOD = "krrood.entity_query_language"
     """
-    Evaluates the entity query language.
+    Evaluates the entity query language; krrood itself is a namespace package split over
+    several distributions, which has no code of its own to find.
     """
 
     CRAMERA_BRIDGE = "cramera_bridge"

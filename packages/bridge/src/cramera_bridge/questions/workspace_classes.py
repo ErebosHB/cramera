@@ -265,17 +265,23 @@ class WorkspaceClassIndex:
         :param packages: The packages to read; those that are not installed are left
             out.
         :return: An index of the installed packages' classes, read from their sources
-            without importing them.
+            without importing them, from every directory of a namespace package such as
+            krrood, which several distributions share.
         """
-        directories: Dict[WorkspacePackage, Path] = {}
+        directories: List[Tuple[WorkspacePackage, Path]] = []
         for package in packages:
             specification = importlib.util.find_spec(package.value)
             if specification is None or not specification.submodule_search_locations:
                 continue
-            directories[package] = Path(
-                list(specification.submodule_search_locations)[0]
+            directories.extend(
+                (package, Path(directory))
+                for directory in specification.submodule_search_locations
             )
-        return cls.of_package_directories(directories)
+        return cls.of_classes(
+            location
+            for package, directory in directories
+            for location in SourceTreeScanner(directory, package).classes()
+        )
 
     def candidates(self, name: str) -> Tuple[ClassLocation, ...]:
         """
