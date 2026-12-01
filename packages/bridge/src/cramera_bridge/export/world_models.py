@@ -283,10 +283,17 @@ class ObjectFiles:
     def shapes_of(body: Body) -> List[Shape]:
         """
         :param body: A body.
-        :return: Its visual shapes, or its collision shapes when it has no visual ones.
+        :return: Its visual shapes, or its collision shapes when it has no visual ones
+            and no body below it has any, so that a body whose look its child bodies
+            carry is not drawn over by its colliders.
         """
         if body.visual.shapes:
             return list(body.visual.shapes)
+        if any(
+            isinstance(child, Body) and child.visual.shapes
+            for child in body.child_kinematic_structure_entities
+        ):
+            return []
         return list(body.collision.shapes)
 
     @staticmethod
