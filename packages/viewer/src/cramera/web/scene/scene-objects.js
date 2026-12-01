@@ -115,6 +115,16 @@ export class SceneObjects {
   }
 
   /**
+   * Show the objects one frame poses and hide the others some frame poses, which do not
+   * exist at its time; an object no frame poses stays shown at its spawn pose.
+   * @param {Map<string, Array<number>>} poses The poses of the frame's objects.
+   * @param {Set<string>} posed The objects some frame poses.
+   */
+  showPresent(poses, posed) {
+    for (const [key, holder] of this.#objects) holder.visible = !posed.has(key) || poses.has(key);
+  }
+
+  /**
    * @param {string} key An object's key.
    * @returns {THREE.Object3D|null} The object's frame, or null for an unknown key.
    */

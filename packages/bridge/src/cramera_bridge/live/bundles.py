@@ -18,6 +18,7 @@ from cramera_bridge.exceptions import EmptyRecording
 from cramera_bridge.export.world_models import ObjectFiles, WorldModels
 from cramera_bridge.geometry import NumericPose
 from cramera_bridge.live.perception_images import bundle_file
+from cramera_bridge.live.recorded_objects import RecordedObjects
 from cramera_bridge.live.recorded_statecharts import RecordedStatecharts
 from cramera_bridge.live.recording import FrameRange, FrameTiming, RecordedFrame
 from cramera_bridge.live.segments import RecordedRun
@@ -363,6 +364,7 @@ class LiveBundleWriter:
         plans: List[PerformedPlan],
         query_steps: Optional[QuerySteps] = None,
         detected_events: Sequence[DetectedEvent] = (),
+        recorded_objects: Optional[RecordedObjects] = None,
     ) -> str:
         """
         Write a recorded run as the ``__recording__`` bundle.
@@ -373,6 +375,9 @@ class LiveBundleWriter:
         :param plans: The plans the run performed, in the order each began.
         :param query_steps: The queries the run asked, or None where it published none.
         :param detected_events: What detectors saw during the run, placed on its frames.
+        :param recorded_objects: Every object the run saw, described when it first
+            appeared, so objects gone before its end are kept; None keeps only the
+            objects still in the world.
         :return: The bundle's name.
         :raises EmptyRecording: When there are no frames.
         """
@@ -399,7 +404,7 @@ class LiveBundleWriter:
                 query_steps=None if query_steps is None else BundleFile.QUERY_STEPS,
                 models=models.models,
                 robot=models.robot,
-                objects=self.objects(model, frames, staging),
+                objects=self.objects(model, frames, staging, recorded_objects),
                 segments=RecordedRun(frames).segments(),
                 plan_trees=self.plan_trees(plans, frames),
                 detected_events=list(detected_events),
@@ -463,25 +468,39 @@ class LiveBundleWriter:
 
     @staticmethod
     def objects(
-        model: WorldModelView, frames: List[RecordedFrame], output_directory: Path
+        model: WorldModelView,
+        frames: List[RecordedFrame],
+        output_directory: Path,
+        recorded_objects: Optional[RecordedObjects] = None,
     ) -> List[ObjectDescription]:
         """
         :param model: The world's current model.
         :param frames: The recorded frames.
         :param output_directory: The bundle being written.
-        :return: Every recorded object still in the world, spawned where it was first
-            recorded.
+        :param recorded_objects: Every object the run saw, described when it first
+            appeared; None for the objects still in the world alone.
+        :return: Every recorded object, spawned where it was first recorded: each one the
+            run saw, or each one still in the world without the objects the run saw.
         """
         first_poses = {}
         for frame in frames:
             for key, pose in frame.objects.items():
                 first_poses.setdefault(key, pose)
+        seen = (
+            {}
+            if recorded_objects is None
+            else recorded_objects.written_into(output_directory, list(first_poses))
+        )
         files = ObjectFiles(output_directory)
-        return [
+        remaining = [
             files.describe(body, ObjectKey.of(body), first_poses[ObjectKey.of(body)])
             for body in model.objects
-            if ObjectKey.of(body) in first_poses
+            if ObjectKey.of(body) in first_poses and ObjectKey.of(body) not in seen
         ]
+        return [
+            replace(description, spawn=first_poses[key])
+            for key, description in seen.items()
+        ] + remaining
 
     @staticmethod
     def current_objects(

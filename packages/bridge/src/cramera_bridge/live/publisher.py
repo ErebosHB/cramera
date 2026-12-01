@@ -46,6 +46,7 @@ from cramera_bridge.live.objects import ObjectCatalogPublisher
 from cramera_bridge.live.perception_images import TakenImage
 from cramera_bridge.live.plan import PlanPublisher
 from cramera_bridge.live.query_steps import QueryStepBoard
+from cramera_bridge.live.recorded_objects import RecordedObjects
 from cramera_bridge.live.recording import Recording
 from cramera_bridge.live.recording_storage import RecordingStorage
 from cramera_bridge.live.resolutions import ResolutionBoard
@@ -263,6 +264,13 @@ class LivePublisher:
     The recording of the run.
     """
 
+    recorded_objects: RecordedObjects = field(
+        default_factory=RecordedObjects, init=False
+    )
+    """
+    Every free object the recording saw, described when it first appeared.
+    """
+
     teleoperation: Optional[TeleoperationDriver] = field(default=None, init=False)
     """
     The hand-control driver, once a person moved a hand.
@@ -311,6 +319,7 @@ class LivePublisher:
                 world, self.current_objects, self.class_index
             ).desk()
             self.recording.start()
+            self.recorded_objects.forget()
             self.observe_model_change()
 
     def current_objects(self) -> List[Body]:
@@ -330,6 +339,7 @@ class LivePublisher:
                 [] if self.model is None else [body.id for body in self.model.objects]
             )
             self.model = WorldModelView.of_world(world, tracked)
+            self.recorded_objects.observe(self.model)
             if self.selected_robot not in self.model.robots:
                 self.selected_robot = (
                     self.model.robots[0] if self.model.robots else None
@@ -868,6 +878,7 @@ class LivePublisher:
                 self.plan.performed_plans(),
                 self.query_steps.recorded(),
                 EventPlacement([frame.time for frame in frames]).within(events),
+                self.recorded_objects,
             )
         self.recording.written(scene)
         return self.recording.status()
@@ -891,6 +902,7 @@ class LivePublisher:
         run = RecordingStorage(self.locations).save(request)
         NativePlans(run).store(self.plan.performed_plans())
         self.recording.discard()
+        self.recorded_objects.forget()
         return run
 
     def discard_recording(self) -> Acknowledgement:
@@ -900,6 +912,7 @@ class LivePublisher:
         :return: The acknowledgement.
         """
         self.recording.discard()
+        self.recorded_objects.forget()
         RecordingStorage(self.locations).discard()
         return Acknowledgement()
 

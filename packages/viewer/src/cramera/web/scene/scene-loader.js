@@ -87,7 +87,9 @@ export class LoadedScene {
     this.models.setJointValues(this.frames.jointValues(frame));
     this.models.setRobotPose(this.frames.robotPose(frame));
     this.models.setInstancePoses(this.frames.instancePoses(frame));
-    this.objects.setPoses(this.frames.objectPoses(frame));
+    const poses = this.frames.objectPoses(frame);
+    this.objects.setPoses(poses);
+    this.objects.showPresent(poses, this.frames.posedObjectKeys());
   }
 
   /**

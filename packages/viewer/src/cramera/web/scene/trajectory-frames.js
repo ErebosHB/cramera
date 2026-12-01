@@ -63,6 +63,12 @@ export class TrajectoryFrames {
   #trajectory;
 
   /**
+   * The free objects some frame poses, once asked for.
+   * @type {Set<string>|null}
+   */
+  #posedObjectKeys = null;
+
+  /**
    * The model and joint each trajectory key drives.
    * @type {Map<string, JointAddress>}
    */
@@ -167,6 +173,22 @@ export class TrajectoryFrames {
   objectPoses(frame) {
     const poses = Object.entries(this.#trajectory[TrajectoryKey.OBJECTS]?.[frame] ?? {});
     return new Map(poses.filter(([, pose]) => Array.isArray(pose)));
+  }
+
+  /**
+   * @returns {Set<string>} The free objects some frame poses. Every frame poses every
+   *   object there is at its time, so such an object exists only in the frames posing it,
+   *   as a piece cut off during a run does.
+   */
+  posedObjectKeys() {
+    this.#posedObjectKeys ??= new Set(
+      (this.#trajectory[TrajectoryKey.OBJECTS] ?? []).flatMap((poses) =>
+        Object.entries(poses ?? {})
+          .filter(([, pose]) => Array.isArray(pose))
+          .map(([key]) => key),
+      ),
+    );
+    return this.#posedObjectKeys;
   }
 
   /**
