@@ -728,7 +728,11 @@ class UrdfDocument:
         ElementTree.SubElement(
             joint,
             UrdfElement.AXIS,
-            {UrdfAttribute.TRANSLATION: UrdfNumbers.text(connection.axis.to_np()[:3])},
+            {
+                UrdfAttribute.TRANSLATION: UrdfNumbers.text(
+                    connection.screw_axis.unit_direction.to_np()[:3]
+                )
+            },
         )
         self.movable_joints.append(name)
         if joint_type in LIMITED_JOINT_TYPES:
