@@ -63,13 +63,17 @@ class NativePlans:
     def store(self, plans: List[PerformedPlan]) -> None:
         """
         Store each plan with CRAM's mapping and link it to the run; without a generated
-        mapping nothing is stored and a warning names how to build it.
+        mapping nothing is stored and a warning names how to build it. A run without
+        plans leaves the mapping unloaded, as importing it takes the better part of a
+        minute.
 
         The database is opened through krrood's engine, whose JSON serializer writes the
         values CRAM's mapping keeps as JSON.
 
         :param plans: The plans the run performed, in the order each began.
         """
+        if not plans:
+            return
         if not self.mapping_is_built():
             logging.getLogger(__name__).warning(
                 "CRAM's database mapping %s is not built, so the run's plans are kept "
