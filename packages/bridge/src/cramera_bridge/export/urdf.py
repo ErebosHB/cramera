@@ -27,8 +27,7 @@ from semantic_digital_twin.world import World
 from semantic_digital_twin.world_description.connections import (
     ActiveConnection1DOF,
     FixedConnection,
-    PrismaticConnection,
-    RevoluteConnection,
+    ScrewAxisConnection,
 )
 from semantic_digital_twin.world_description.geometry import (
     Box,
@@ -804,12 +803,14 @@ class UrdfDocument:
         """
         if isinstance(connection, FixedConnection):
             return UrdfJointType.FIXED
-        if isinstance(connection, RevoluteConnection):
+        if isinstance(connection, ScrewAxisConnection):
+            screw_axis = connection.screw_axis
+            rotation = float(screw_axis.rotation_per_unit_position.norm())
+            if rotation <= ScrewAxisConnection.smallest_rotation_per_unit_position:
+                return UrdfJointType.PRISMATIC
             if connection.dof.has_position_limits():
                 return UrdfJointType.REVOLUTE
             return UrdfJointType.CONTINUOUS
-        if isinstance(connection, PrismaticConnection):
-            return UrdfJointType.PRISMATIC
         return UrdfJointType.FLOATING
 
 
