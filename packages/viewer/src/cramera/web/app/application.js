@@ -389,6 +389,12 @@ export class Application {
   #live = null;
 
   /**
+   * The newest state of the live publisher's world shown, or null before one arrived.
+   * @type {Object|null}
+   */
+  #liveState = null;
+
+  /**
    * Fetches a URL; `window.fetch` in the browser.
    * @type {function(string, Object=): Promise<Response>}
    */
@@ -557,7 +563,8 @@ export class Application {
     this.bus.publish(ViewerEvent.SCENE_LOADING, name);
     const loader = new SceneLoader(this.#api);
     const progress = (loaded, total) => this.#status.loading(`Loading ${name}: ${loaded} of ${total} files`);
-    const loaded = await loader.load(name, this.#view, this.#lighting, loading.signal, progress).catch((error) => {
+    const staged = this.#live !== null && this.#scene?.name === name;
+    const loaded = await loader.load(name, this.#view, this.#lighting, loading.signal, progress, staged).catch((error) => {
       if (!loading.signal.aborted) this.#fail(`Could not show ${name}: ${error.message}`);
       return null;
     });
@@ -582,6 +589,7 @@ export class Application {
     this.#perception.show(loaded, SceneKey.PLAN_TREES, (file) => this.#api.sceneFileUrl(loaded.name, file));
     this.#segmind.show(loaded);
     if (!this.#live) this.#querySteps.showRecorded(loaded.querySteps);
+    if (staged && this.#liveState) this.#showLiveState(this.#liveState);
     this.#rememberScene(name);
     this.#elements.stageMessage.hidden = true;
     const missing = loaded.missingFiles().length;
@@ -647,6 +655,7 @@ export class Application {
     if (!this.#live) return;
     this.#live.stop();
     this.#live = null;
+    this.#liveState = null;
     this.#resolutions.stop();
     this.#querySteps.stop();
     this.#markers?.clear();
@@ -670,6 +679,7 @@ export class Application {
    */
   #showLiveState(state) {
     if (!this.#scene) return;
+    this.#liveState = state;
     this.#scene.showState(state);
     this.#markers.place(state[LiveStateKey.MARKERS_VERSION], state[LiveStateKey.MARKER_POSES] ?? {});
     this.#follow.follow(this.#scene.robotPosition());

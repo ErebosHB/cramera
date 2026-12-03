@@ -152,9 +152,11 @@ export class SceneLoader {
    * @param {import('./scene-lighting.js').SceneLighting} lighting The view's lights.
    * @param {AbortSignal} signal Cancels loading when another bundle is chosen.
    * @param {function(number, number): void} onProgress Called with loaded and total request counts.
+   * @param {boolean} staged Whether the view already shows the bundle's stage, as when
+   *   the model of a live world changed; its camera, lights and ground then stay as they are.
    * @returns {Promise<LoadedScene>} The shown scene.
    */
-  async load(name, view, lighting, signal, onProgress) {
+  async load(name, view, lighting, signal, onProgress, staged = false) {
     const description = await this.#api.sceneJson(name, BundleFile.SCENE, signal);
     const fileUrl = (file) => this.#api.sceneFileUrl(name, file);
     const [trajectory, statecharts, querySteps, stageLights] = await Promise.all([
@@ -185,7 +187,7 @@ export class SceneLoader {
     view.content.clear();
     view.content.add(models.group, objects.group);
     loaded.showFrame(0);
-    this.#present(loaded, stageLights, view, lighting);
+    if (!staged) this.#present(loaded, stageLights, view, lighting);
     return loaded;
   }
 

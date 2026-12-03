@@ -145,7 +145,8 @@ export class LiveSession {
   #sequenceNumber = -1;
 
   /**
-   * Whether the publisher's scene is shown, so states can be applied.
+   * Whether a scene of the publisher's world is shown, so states can be applied; while
+   * the scene of a changed model loads, they keep moving the one shown before.
    * @type {boolean}
    */
   #sceneShown = false;
@@ -223,7 +224,8 @@ export class LiveSession {
 
   /**
    * Read the publisher's information; when the world's model changed, have the
-   * publisher bundle it unless it names its bundle already, and show that bundle.
+   * publisher bundle it unless it names its bundle already, and show that bundle,
+   * still applying states to the scene shown until then.
    * @returns {Promise<void>} Settles once read or failed.
    */
   async pollInfo() {
@@ -241,7 +243,6 @@ export class LiveSession {
     const scene = info[LiveInfoKey.SCENE] ?? (await this.#once(LiveRoute.LIVE_SCENE))?.[LiveSceneKey.SCENE];
     if (!scene) return;
     this.#shownSignature = signature;
-    this.#sceneShown = false;
     this.#listener.showScene(scene);
   }
 

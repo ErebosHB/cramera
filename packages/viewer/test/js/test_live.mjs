@@ -146,6 +146,24 @@ test('states apply only once the scene is shown, newest first, never an older on
   assert.deepEqual(calls.filter(([kind]) => kind === 'state'), [['state', 3], ['state', 5]]);
 });
 
+test('states keep moving the shown scene while the scene of a changed model loads', async () => {
+  let signature = 'world-1';
+  let sequence = 0;
+  const { client } = fakeClient({
+    [LiveRoute.INFO]: () => ({ ...INFO, [LiveInfoKey.BUNDLE_SIGNATURE]: signature }),
+    [LiveRoute.STATE]: () => ({ [LiveStateKey.SEQUENCE_NUMBER]: ++sequence }),
+  });
+  const { calls, listener } = recordingListener();
+  const session = new LiveSession(client, new ManualTimers(), new EventBus(), listener);
+  await session.pollInfo();
+  session.sceneShown();
+  await session.pollState();
+  signature = 'world-2';
+  await session.pollInfo();
+  await session.pollState();
+  assert.deepEqual(calls, [['scene', '__live__'], ['state', 1], ['scene', '__live__'], ['state', 2]]);
+});
+
 test('a slow answer is not overtaken by a second request to the same route', async () => {
   let release;
   const slow = new Promise((resolve) => { release = resolve; });
