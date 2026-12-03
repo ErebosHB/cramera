@@ -11,7 +11,13 @@ import pytest
 
 from cramera.application import ViewerApplication
 from cramera.exceptions import DuplicatePlugin, InvalidPluginName
-from cramera.http.messages import Header, HttpMethod, MediaType, Request
+from cramera.http.messages import (
+    CacheDirective,
+    Header,
+    HttpMethod,
+    MediaType,
+    Request,
+)
 from cramera.http.origin import OriginPolicy
 from cramera.http.server import RequestAnswerer
 from cramera.plugins import PageEntry, PanelEntry, PluginLoader
@@ -96,6 +102,21 @@ def test_bundle_files_are_served_with_their_media_type(plugged):
     answer = get(plugged, f"{ViewerRoute.SCENE_FILES}converted/{BundleFile.LIGHTING}")
     assert answer.status is HTTPStatus.OK
     assert answer.media_type is MediaType.JSON
+
+
+def test_a_bundle_file_the_browser_already_has_is_not_sent_again(plugged):
+    path = f"{ViewerRoute.SCENE_FILES}converted/{BundleFile.LIGHTING}"
+    first = get(plugged, path)
+    again = plugged.answer(
+        Request(
+            method=HttpMethod.GET,
+            path=path,
+            headers={**HEADERS, Header.IF_NONE_MATCH: first.headers[Header.ETAG]},
+        )
+    )
+    assert first.headers[Header.CACHE_CONTROL] == CacheDirective.NO_CACHE
+    assert again.status is HTTPStatus.NOT_MODIFIED
+    assert again.body == b""
 
 
 def test_plugin_files_and_routes_are_served_below_the_plugin_name(

@@ -4,6 +4,7 @@ HTTP requests and responses as the viewer's routes see them.
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 from dataclasses import dataclass, field
@@ -105,6 +106,17 @@ class Header(StrEnum):
     How long the client may keep the answer.
     """
 
+    ETAG = "ETag"
+    """
+    What identifies the content of the answer, for the client to name the copy it keeps.
+    """
+
+    IF_NONE_MATCH = "If-None-Match"
+    """
+    What identifies the content of the copy the client keeps, answered without a body
+    while it is still the same.
+    """
+
     ALLOW_ORIGIN = "Access-Control-Allow-Origin"
     """
     The origin a cross-origin answer is meant for.
@@ -144,6 +156,11 @@ class CacheDirective(StrEnum):
     NO_STORE = "no-store"
     """
     The answer must not be kept: scenes and live state change between requests.
+    """
+
+    NO_CACHE = "no-cache"
+    """
+    The answer may be kept, but is to be checked with the viewer before each reuse.
     """
 
 
@@ -492,6 +509,26 @@ class Response:
         :return: The file's content with its media type.
         """
         return cls(body=path.read_bytes(), media_type=MediaType.of_path(path))
+
+    @classmethod
+    def of_checked_file(cls, path: Path, kept_tag: Optional[str]) -> Self:
+        """
+        :param path: A file the caller has checked may be served.
+        :param kept_tag: The entity tag of the copy the client keeps, if it keeps one.
+        :return: The file's content with its media type and entity tag, which the client
+            may keep but checks before each reuse; no content where its copy is the
+            same.
+        """
+        body = path.read_bytes()
+        tag = f'"{hashlib.sha1(body).hexdigest()}"'
+        headers = {Header.ETAG: tag, Header.CACHE_CONTROL: CacheDirective.NO_CACHE}
+        if kept_tag == tag:
+            return cls(
+                status=HTTPStatus.NOT_MODIFIED,
+                media_type=MediaType.of_path(path),
+                headers=headers,
+            )
+        return cls(body=body, media_type=MediaType.of_path(path), headers=headers)
 
     @classmethod
     def of_error(cls, status: HTTPStatus, message: str) -> Self:

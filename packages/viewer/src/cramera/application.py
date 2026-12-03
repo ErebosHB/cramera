@@ -14,7 +14,7 @@ from typing_extensions import List
 from cramera.branding import Branding
 from cramera.confinement import ConfinedDirectory
 from cramera.exceptions import FileNotInDirectory
-from cramera.http.messages import HttpMethod, MediaType, Request, Response
+from cramera.http.messages import Header, HttpMethod, MediaType, Request, Response
 from cramera.http.routing import ExactRoute, PrefixRoute, Router
 from cramera.live_relay import LiveRelay
 from cramera.locations import DataLocations
@@ -158,10 +158,13 @@ class ViewerApplication:
         """
         :param request: A request for a bundle file.
         :param path: ``<bundle>/<file>``.
-        :return: The file.
+        :return: The file, or no content where the browser's copy is the same.
         """
         name, _, relative = path.partition("/")
-        return Response.of_file(self.catalog.bundle_file(name, relative))
+        return Response.of_checked_file(
+            self.catalog.bundle_file(name, relative),
+            request.header(Header.IF_NONE_MATCH),
+        )
 
     def answer_plugin_file(self, request: Request, path: str) -> Response:
         """

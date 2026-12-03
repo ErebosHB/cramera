@@ -155,7 +155,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.send_response(response.status)
         self.send_header(Header.CONTENT_TYPE, response.media_type)
         self.send_header(Header.CONTENT_LENGTH, str(len(response.body)))
-        self.send_header(Header.CACHE_CONTROL, CacheDirective.NO_STORE)
+        if Header.CACHE_CONTROL not in response.headers:
+            self.send_header(Header.CACHE_CONTROL, CacheDirective.NO_STORE)
         for name, value in response.headers.items():
             self.send_header(name, value)
         self.end_headers()

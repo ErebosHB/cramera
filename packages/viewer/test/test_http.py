@@ -24,6 +24,7 @@ from cramera.http.addresses import (
     url_of,
 )
 from cramera.http.messages import (
+    CacheDirective,
     Header,
     HttpMethod,
     MediaType,
@@ -374,6 +375,21 @@ def test_the_server_decodes_percent_encoded_paths(answerer):
         with pytest.raises(urllib.error.HTTPError) as refused:
             urllib.request.urlopen(escaping)
         assert refused.value.code == HTTPStatus.FORBIDDEN
+
+
+def test_bundle_files_are_checked_again_before_reuse_and_other_answers_never_kept(
+    answerer,
+):
+    with HttpServer(answerer=answerer) as server:
+        bundle_file = (
+            server.url() + ViewerRoute.SCENE_FILES + "cell/meshes/arm%20base.stl"
+        )
+        with urllib.request.urlopen(bundle_file) as answer:
+            bundle_file_caching = answer.headers.get_all(Header.CACHE_CONTROL)
+        with urllib.request.urlopen(server.url() + ViewerRoute.INFO) as answer:
+            info_caching = answer.headers.get_all(Header.CACHE_CONTROL)
+    assert bundle_file_caching == [CacheDirective.NO_CACHE]
+    assert info_caching == [CacheDirective.NO_STORE]
 
 
 def test_the_url_brackets_an_ipv6_host(answerer):
