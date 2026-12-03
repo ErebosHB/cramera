@@ -5,6 +5,7 @@ command running a demo shown in the viewer.
 
 from __future__ import annotations
 
+import atexit
 import json
 import signal
 import socket
@@ -31,6 +32,7 @@ from cramera_bridge.questions.workspace_classes import WorkspaceClassIndex
 from cramph.data_types import LifeCycleValue
 from krrood_spatial_math.spatial_types import HomogeneousTransformationMatrix
 
+from ..dataset.worlds import KitchenWorld
 from .conftest import LIVE_DATASET
 
 DEMO_OUTPUT_VARIABLE = "CRAMERA_TEST_DEMO_OUTPUT"
@@ -119,6 +121,48 @@ def test_a_failed_start_releases_what_it_acquired(kitchen, locations):
         for callback in kitchen.world.get_world_model_manager().model_change_callbacks
         if isinstance(callback, PublishedModelChange)
     ]
+
+
+# %% threads
+
+
+def test_a_model_change_ends_while_another_thread_reads_the_world(locations):
+    # Built here, not taken as a fixture, as a failure report would show it and wait for
+    # the world's lock the stuck threads hold.
+    kitchen = KitchenWorld.build()
+    started = visualization(kitchen, locations).start()
+    world = kitchen.world
+    modifying = threading.Event()
+    reading = threading.Event()
+
+    def change_model():
+        with world.modify_world():
+            modifying.set()
+            reading.wait(timeout=0.5)
+            world.remove_connection(kitchen.frame.parent_connection)
+            world.remove_kinematic_structure_entity(kitchen.frame)
+
+    def read_world():
+        modifying.wait()
+        with started.publisher.world_lock:
+            reading.set()
+            started.publisher.take_snapshot()
+
+    threads = [
+        threading.Thread(target=change_model, daemon=True),
+        threading.Thread(target=read_world, daemon=True),
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=10)
+    running = [thread.is_alive() for thread in threads]
+    if running == [False, False]:
+        started.stop()
+    else:
+        # Stopping waits for the locks the stuck threads hold, at exit too.
+        atexit.unregister(started.stop)
+    assert running == [False, False]
 
 
 # %% command

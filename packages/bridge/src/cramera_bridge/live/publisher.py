@@ -10,7 +10,6 @@ thread that owns the world.
 
 from __future__ import annotations
 
-import threading
 import time
 from dataclasses import dataclass, field
 from importlib.metadata import distributions
@@ -56,6 +55,7 @@ from cramera_bridge.live.statechart import StatechartPublisher
 from cramera_bridge.live.teleoperation import TeleoperationDriver
 from cramera_bridge.live.transforms import TransformTracker
 from cramera_bridge.live.world_model import WorldModelView
+from cramera_bridge.live.world_lock import PublisherLock
 from cramera_bridge.live.world_state import WorldStatePublisher
 from cramera_bridge.questions.live import (
     WorldHighlightKeys,
@@ -184,10 +184,16 @@ class LivePublisher:
     The robot the live controls act on.
     """
 
-    world_lock: threading.RLock = field(default_factory=threading.RLock, init=False)
+    world_lock: PublisherLock = field(init=False)
     """
-    Held while the world is read or written by the publisher; taken before any lock of a
-    component.
+    Held while the world is read or written by the publisher, together with the world's
+    own lock; taken before any lock of a component.
+    """
+
+    name_and_version: str = field(init=False)
+    """
+    The distribution the publisher comes from and its version, as the publisher tells
+    them.
     """
 
     activity: SimulationActivity = field(default_factory=SimulationActivity, init=False)
@@ -297,6 +303,8 @@ class LivePublisher:
     """
 
     def __post_init__(self) -> None:
+        self.world_lock = PublisherLock(attached_world=lambda: self.world)
+        self.name_and_version = f"{DISTRIBUTION} {PublisherVersion().text()}"
         self.bundle_writer = LiveBundleWriter(self.locations.local_scenes)
         self.pacing = SnapshotPacing(clock=self.clock, interval=self.snapshot_interval)
         self.markers.change_listener = self.observe_state_change
@@ -518,7 +526,7 @@ class LivePublisher:
         """
         with self.world_lock:
             return LiveInfo(
-                publisher=f"{DISTRIBUTION} {PublisherVersion().text()}",
+                publisher=self.name_and_version,
                 capabilities=self.capabilities(),
                 running=self.world is not None,
                 bundle_signature=(

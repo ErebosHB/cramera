@@ -16,7 +16,7 @@ from cramera_bridge.exceptions import MissingMeshFile, NoWorldAttached, UnknownM
 from cramera_bridge.geometry import NumericPose
 from cramera_bridge.live.activity import SimulationActivity
 from cramera_bridge.live.objects import ServedMesh, ShapePublication
-from cramera_bridge.live.publisher import LivePublisher
+from cramera_bridge.live.publisher import LivePublisher, PublisherVersion
 from cramera_bridge.live.statechart import ChartStructure
 from cramera_bridge.live.transforms import (
     MOVING_SECONDS,
@@ -55,6 +55,18 @@ def test_a_new_state_counts_up(publisher):
     before = publisher.current_state().sequence_number
     publisher.observe_state_change()
     assert publisher.current_state().sequence_number == before + 1
+
+
+def test_the_publisher_tells_its_version_without_looking_it_up_again(
+    publisher, monkeypatch
+):
+    looked_up = []
+    monkeypatch.setattr(
+        PublisherVersion, "text", lambda version: looked_up.append(version)
+    )
+    publisher.info()
+    publisher.info()
+    assert looked_up == []
 
 
 def test_nothing_is_published_before_a_world_is_attached(locations):

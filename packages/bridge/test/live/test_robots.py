@@ -4,7 +4,6 @@ Robots of the live world: listing, selecting and moving their hands.
 
 from __future__ import annotations
 
-import threading
 import time
 
 import numpy
@@ -199,21 +198,10 @@ def test_the_driver_waits_while_another_thread_holds_the_world(
             arm=left_arm_name(fresh_robot), position=Vector3(-1.0, 0.0, 0.0)
         )
     )
-    holding, released = threading.Event(), threading.Event()
-
-    def hold_world() -> None:
-        with robot_publisher.world_lock:
-            holding.set()
-            released.wait()
-
-    holder = threading.Thread(target=hold_world)
-    holder.start()
-    holding.wait()
-    held_before = left_arm_positions(fresh_robot)
-    wait_ticks()
-    held_after = left_arm_positions(fresh_robot)
-    released.set()
-    holder.join()
+    with robot_publisher.world_lock:
+        held_before = left_arm_positions(fresh_robot)
+        wait_ticks()
+        held_after = left_arm_positions(fresh_robot)
     wait_ticks()
     released_after = left_arm_positions(fresh_robot)
     robot_publisher.stop_teleoperation()
