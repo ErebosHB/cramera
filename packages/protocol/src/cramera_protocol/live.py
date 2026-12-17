@@ -195,6 +195,11 @@ class LiveRoute(StrEnum):
     The events the detectors saw so far.
     """
 
+    TERMINAL_OUTPUT = "/terminal_output"
+    """
+    The newest lines the process printed to its terminal.
+    """
+
 
 # %% address
 
@@ -291,6 +296,11 @@ class Capability(StrEnum):
     DETECTED_EVENTS = "detected_events"
     """
     Segmind's detectors watch the run and the events they saw are published.
+    """
+
+    TERMINAL_OUTPUT = "terminal_output"
+    """
+    What the process prints to its terminal is captured and published.
     """
 
 

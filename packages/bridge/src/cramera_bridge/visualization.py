@@ -23,6 +23,7 @@ from cramera_bridge.detections import DetectionRecorder
 from cramera_bridge.live.marker_topics import MarkerTopicConfiguration
 from cramera_bridge.live.publisher import LivePublisher
 from cramera_bridge.live.server import LIVE_HOST, LIVE_PORT, LiveServer
+from cramera_bridge.live.terminal_output import TerminalCapture
 from cramera_protocol.live_messages import RecordingState
 from cramera_bridge.questions.live import WorldHighlightKeys
 from cramera_bridge.questions.workspace_classes import WorkspaceClassIndex
@@ -207,6 +208,12 @@ class LiveVisualization:
     installed, to show with every perception step.
     """
 
+    capture_terminal_output: bool = True
+    """
+    Whether what the process prints to its terminal is captured, to publish it and keep
+    it with the recording.
+    """
+
     class_index: Optional[WorkspaceClassIndex] = None
     """
     The workspace classes queries may name; the installed CRAM packages when None.
@@ -273,6 +280,11 @@ class LiveVisualization:
                 listener = self.robokudo_image_listener()
                 acquired.callback(listener.stop)
                 publisher.plan.images.cameras.append(listener)
+            if self.capture_terminal_output:
+                publisher.terminal = TerminalCapture().start()
+                # Registered before the recording is finished, so it stops after the
+                # recording kept the last lines.
+                acquired.callback(publisher.terminal.stop)
             publisher.attach(self.world)
             acquired.callback(self.finish_recording, publisher)
             if self.detect_events:

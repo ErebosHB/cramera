@@ -34,6 +34,11 @@ class BundleFile(StrEnum):
     The queries a recorded run asked, which the viewer steps through in its replay.
     """
 
+    TERMINAL_OUTPUT = "terminal_output.json"
+    """
+    What a recorded run printed to its terminal, which the viewer shows along its replay.
+    """
+
     ENVIRONMENT = "environment.urdf"
     """
     The links and joints of a converted stage.

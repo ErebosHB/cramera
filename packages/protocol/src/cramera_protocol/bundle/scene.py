@@ -1561,6 +1561,11 @@ class SceneKey(StrEnum):
     The query steps file.
     """
 
+    TERMINAL_OUTPUT = "terminalOutput"
+    """
+    The terminal output file.
+    """
+
     MODELS = "models"
     """
     The kinematic models.
@@ -1708,6 +1713,14 @@ class SceneDescription(JsonDocument):
     """
     The query steps file, relative to the bundle, or None for a run that published no
     queries.
+    """
+
+    terminal_output: Optional[str] = document_field(
+        SceneKey.TERMINAL_OUTPUT, default=None
+    )
+    """
+    The terminal output file, relative to the bundle, or None for a run whose terminal
+    was not captured.
     """
 
     models: List[ModelDescription] = document_field(

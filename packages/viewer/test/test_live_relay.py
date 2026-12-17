@@ -168,6 +168,7 @@ def test_the_relay_reads_what_the_page_reads_and_nothing_else():
         LiveRoute.RESOLUTIONS,
         LiveRoute.QUERY_STEPS,
         LiveRoute.DETECTED_EVENTS,
+        LiveRoute.TERMINAL_OUTPUT,
         LiveRoute.PERCEPTION_IMAGE,
         LiveRoute.MARKERS,
         LiveRoute.MARKER_TOPICS,

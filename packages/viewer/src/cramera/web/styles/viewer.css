@@ -765,3 +765,22 @@ body.scene-page { display: flex; flex-direction: column; overflow: hidden; backg
   .event-marks { left: 11px; right: 11px; top: calc(50% + 9px); height: 10px; }
   .event-mark { width: 5px; height: 10px; }
 }
+
+/* %% terminal panel */
+
+.terminal-lines {
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  list-style: none;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 4px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.terminal-line[data-stream="stderr"] { opacity: 0.75; }

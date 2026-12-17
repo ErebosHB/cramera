@@ -9,7 +9,7 @@ import { Capability, LiveInfoKey, LiveRoute, LiveSceneKey, LiveStateKey, MarkerO
 /**
  * How often each part of the publisher is polled, in milliseconds.
  */
-export const PollInterval = Object.freeze({ INFO: 1000, STATE: 100, PLAN: 500, RECORDING: 1000, RESOLUTIONS: 400, QUERY_STEPS: 250, DETECTED_EVENTS: 500, MARKER_TOPICS: 2000 });
+export const PollInterval = Object.freeze({ INFO: 1000, STATE: 100, PLAN: 500, RECORDING: 1000, RESOLUTIONS: 400, QUERY_STEPS: 250, DETECTED_EVENTS: 500, TERMINAL_OUTPUT: 500, MARKER_TOPICS: 2000 });
 
 // %% callbacks
 
@@ -33,8 +33,10 @@ export class LiveListener {
    * @param {function(Object): void} showMarkers Draws a new marker overlay.
    * @param {function(Object): void} showMarkerTopics Shows the marker topics read and on
    *   offer.
+   * @param {function(Object): void} showTerminalOutput Shows the newest lines the process
+   *   printed to its terminal.
    */
-  constructor(showScene, showState, showPlan, showStatechart, showRecording, showResolutions = () => {}, showQuerySteps = () => {}, shownRevision = () => null, showDetectedEvents = () => {}, showMarkers = () => {}, showMarkerTopics = () => {}) {
+  constructor(showScene, showState, showPlan, showStatechart, showRecording, showResolutions = () => {}, showQuerySteps = () => {}, shownRevision = () => null, showDetectedEvents = () => {}, showMarkers = () => {}, showMarkerTopics = () => {}, showTerminalOutput = () => {}) {
     /**
      * Shows the bundle of the publisher's world.
      * @type {function(string): void}
@@ -90,6 +92,11 @@ export class LiveListener {
      * @type {function(Object): void}
      */
     this.showMarkerTopics = showMarkerTopics;
+    /**
+     * Shows the newest lines the process printed to its terminal.
+     * @type {function(Object): void}
+     */
+    this.showTerminalOutput = showTerminalOutput;
   }
 }
 
@@ -187,6 +194,7 @@ export class LiveSession {
     this.#every(PollInterval.RESOLUTIONS, () => this.pollResolutions());
     this.#every(PollInterval.QUERY_STEPS, () => this.pollQuerySteps());
     this.#every(PollInterval.DETECTED_EVENTS, () => this.pollDetectedEvents());
+    this.#every(PollInterval.TERMINAL_OUTPUT, () => this.pollTerminalOutput());
     this.#every(PollInterval.MARKER_TOPICS, () => this.pollMarkerTopics());
     this.pollInfo();
   }
@@ -338,6 +346,16 @@ export class LiveSession {
     if (!this.info || !this.offers(Capability.DETECTED_EVENTS)) return;
     const detected = await this.#once(LiveRoute.DETECTED_EVENTS);
     if (detected) this.#listener.showDetectedEvents(detected);
+  }
+
+  /**
+   * Read the newest lines the process printed when the publisher captures its terminal.
+   * @returns {Promise<void>} Settles once read or failed.
+   */
+  async pollTerminalOutput() {
+    if (!this.info || !this.offers(Capability.TERMINAL_OUTPUT)) return;
+    const output = await this.#once(LiveRoute.TERMINAL_OUTPUT);
+    if (output) this.#listener.showTerminalOutput(output);
   }
 
   /**

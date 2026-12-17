@@ -40,6 +40,7 @@ RELAYED_READS: Mapping[LiveRoute, FrozenSet[LiveParameter]] = {
     LiveRoute.RESOLUTIONS: frozenset(),
     LiveRoute.QUERY_STEPS: frozenset({LiveParameter.REVISION}),
     LiveRoute.DETECTED_EVENTS: frozenset(),
+    LiveRoute.TERMINAL_OUTPUT: frozenset(),
     LiveRoute.PERCEPTION_IMAGE: frozenset({LiveParameter.KEY}),
     LiveRoute.MARKERS: frozenset(),
     LiveRoute.MARKER_TOPICS: frozenset(),

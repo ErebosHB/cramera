@@ -46,6 +46,7 @@ from cramera_bridge.live.objects import ObjectCatalogPublisher
 from cramera_bridge.live.perception_images import TakenImage
 from cramera_bridge.live.plan import PlanPublisher
 from cramera_bridge.live.query_steps import QueryStepBoard
+from cramera_bridge.live.terminal_output import LIVE_LINE_COUNT, TerminalCapture
 from cramera_bridge.live.recorded_objects import RecordedObjects
 from cramera_bridge.live.recording import Recording
 from cramera_bridge.live.recording_storage import RecordingStorage
@@ -63,6 +64,7 @@ from cramera_bridge.questions.live import (
     WorldQuestionDesk,
 )
 from cramera_bridge.robots import RobotParts, RobotRoster
+from cramera_protocol.bundle.terminal_output import TerminalOutput
 from cramera_protocol.live import Capability, LiveInfo
 from cramera_protocol.live_messages import (
     Acknowledgement,
@@ -157,6 +159,11 @@ class LivePublisher:
     detections: Optional[DetectedEventSource] = None
     """
     The detectors watching the run, when its events are detected.
+    """
+
+    terminal: Optional[TerminalCapture] = None
+    """
+    What the process prints to its terminal, when it is captured.
     """
 
     clock: Callable[[], float] = time.monotonic
@@ -510,6 +517,8 @@ class LivePublisher:
             offered.append(Capability.QUERY_STEPPING)
         if self.detections is not None:
             offered.append(Capability.DETECTED_EVENTS)
+        if self.terminal is not None:
+            offered.append(Capability.TERMINAL_OUTPUT)
         return offered
 
     def info(self) -> LiveInfo:
@@ -852,6 +861,17 @@ class LivePublisher:
             events=EventPlacement(self.recording.frame_times()).placed(events)
         )
 
+    def terminal_output(self) -> TerminalOutput:
+        """
+        :return: The newest lines the process printed, each on the frame of the running
+            recording it was printed at; none when the terminal is not captured.
+        """
+        if self.terminal is None:
+            return TerminalOutput()
+        return self.terminal.output(
+            self.recording.frame_times(), newest=LIVE_LINE_COUNT
+        )
+
     def finish_recording(self) -> RecordingStatus:
         """
         End the recording, with the last state when no plan performs, and write it as
@@ -879,6 +899,11 @@ class LivePublisher:
                 self.query_steps.recorded(),
                 EventPlacement([frame.time for frame in frames]).within(events),
                 self.recorded_objects,
+                (
+                    None
+                    if self.terminal is None
+                    else self.terminal.output([frame.time for frame in frames])
+                ),
             )
         self.recording.written(scene)
         return self.recording.status()

@@ -309,6 +309,11 @@ from cramera_protocol.questions import (
     VocabularyKey,
     VocabularyKind,
 )
+from cramera_protocol.bundle.terminal_output import (
+    TerminalLineKey,
+    TerminalOutputKey,
+    TerminalStream,
+)
 from cramera_protocol.query_steps import (
     CallSiteKey,
     EnclosingKind,
@@ -492,6 +497,9 @@ BROWSER_ENUMERATIONS: Tuple[Type[StrEnum], ...] = (
     QueryStepsKey,
     StepAdvanceKey,
     SteppingRequestKey,
+    TerminalLineKey,
+    TerminalOutputKey,
+    TerminalStream,
     ReplayWindowKey,
     AnswerKind,
     AnswerColumn,

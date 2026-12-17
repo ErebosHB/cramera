@@ -35,8 +35,10 @@ export class LoadedScene {
    * @param {Object|null} statecharts The statecharts document, or null.
    * @param {Object|null} querySteps The queries the recorded run asked, or null.
    * @param {Array<string>} failedUrls The requests that failed.
+   * @param {Object|null} terminalOutput What the recorded run printed to its terminal, a
+   *   `TerminalOutput` document, or null.
    */
-  constructor(name, description, frames, models, objects, statecharts, querySteps, failedUrls) {
+  constructor(name, description, frames, models, objects, statecharts, querySteps, failedUrls, terminalOutput = null) {
     /**
      * The bundle's name.
      * @type {string}
@@ -77,6 +79,11 @@ export class LoadedScene {
      * @type {Array<string>}
      */
     this.failedUrls = failedUrls;
+    /**
+     * What the recorded run printed to its terminal, or null.
+     * @type {Object|null}
+     */
+    this.terminalOutput = terminalOutput;
   }
 
   /**
@@ -157,11 +164,12 @@ export class SceneLoader {
   async load(name, view, lighting, signal, onProgress) {
     const description = await this.#api.sceneJson(name, BundleFile.SCENE, signal);
     const fileUrl = (file) => this.#api.sceneFileUrl(name, file);
-    const [trajectory, statecharts, querySteps, stageLights] = await Promise.all([
+    const [trajectory, statecharts, querySteps, stageLights, terminalOutput] = await Promise.all([
       this.#optionalJson(name, description[SceneKey.TRAJECTORY], signal),
       this.#optionalJson(name, description[SceneKey.STATECHARTS], signal),
       this.#optionalJson(name, description[SceneKey.QUERY_STEPS], signal),
       this.#optionalJson(name, description[SceneKey.RENDERING]?.[RenderingKey.ENVIRONMENT], signal),
+      this.#optionalJson(name, description[SceneKey.TERMINAL_OUTPUT], signal),
     ]);
     const progress = new LoadingProgress(onProgress);
     const [models, objects] = await Promise.all([
@@ -177,7 +185,7 @@ export class SceneLoader {
       });
     }
     const frames = new TrajectoryFrames(description, trajectory ?? { [TrajectoryKey.FRAMES]: [] });
-    const loaded = new LoadedScene(name, description, frames, models, objects, statecharts, querySteps, progress.failedUrls());
+    const loaded = new LoadedScene(name, description, frames, models, objects, statecharts, querySteps, progress.failedUrls(), terminalOutput);
     if (signal.aborted) {
       loaded.dispose();
       throw signal.reason;

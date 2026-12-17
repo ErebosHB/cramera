@@ -33,6 +33,7 @@ from cramera_protocol.bundle.scene import (
     PlanNode,
     SceneDescription,
 )
+from cramera_protocol.bundle.terminal_output import TerminalOutput
 from cramera_protocol.bundle.trajectory import Trajectory
 from cramera_protocol.live_messages import LivePlan
 from cramera_protocol.query_steps import QuerySteps
@@ -365,6 +366,7 @@ class LiveBundleWriter:
         query_steps: Optional[QuerySteps] = None,
         detected_events: Sequence[DetectedEvent] = (),
         recorded_objects: Optional[RecordedObjects] = None,
+        terminal_output: Optional[TerminalOutput] = None,
     ) -> str:
         """
         Write a recorded run as the ``__recording__`` bundle.
@@ -378,6 +380,8 @@ class LiveBundleWriter:
         :param recorded_objects: Every object the run saw, described when it first
             appeared, so objects gone before its end are kept; None keeps only the
             objects still in the world.
+        :param terminal_output: What the run printed, each line on its frame, or None
+            where its terminal was not captured.
         :return: The bundle's name.
         :raises EmptyRecording: When there are no frames.
         """
@@ -402,6 +406,9 @@ class LiveBundleWriter:
                 trajectory=BundleFile.TRAJECTORY,
                 statecharts=None if statecharts.is_empty() else BundleFile.STATECHARTS,
                 query_steps=None if query_steps is None else BundleFile.QUERY_STEPS,
+                terminal_output=(
+                    None if terminal_output is None else BundleFile.TERMINAL_OUTPUT
+                ),
                 models=models.models,
                 robot=models.robot,
                 objects=self.objects(model, frames, staging, recorded_objects),
@@ -424,6 +431,10 @@ class LiveBundleWriter:
                 )
             if query_steps is not None:
                 DocumentFile(staging / BundleFile.QUERY_STEPS).write(query_steps)
+            if terminal_output is not None:
+                DocumentFile(staging / BundleFile.TERMINAL_OUTPUT).write(
+                    terminal_output
+                )
             DocumentFile(staging / BundleFile.SCENE).write(scene)
             directory.publish(staging)
         return ReservedSceneName.RECORDING
