@@ -172,7 +172,9 @@ def main() -> None:
     :raises SystemExit: With :data:`FAILURE_STATUS` when the demo is asked to fail.
     """
     scene = SlidingBoxWorld.build()
-    executor = KinematicallySimulatedPlanExecutor(StatechartContext(world=scene.world))
+    executor = KinematicallySimulatedPlanExecutor(
+        context=StatechartContext(world=scene.world)
+    )
     statechart = Statechart(context=executor.context)
     statechart.add_node(
         Sequence(

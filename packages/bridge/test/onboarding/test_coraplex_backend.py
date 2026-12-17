@@ -63,7 +63,9 @@ def executor_of(scene: SlidingBoxWorld) -> KinematicallySimulatedPlanExecutor:
     :param scene: The world a plan is performed in.
     :return: A new executor of a plan in it.
     """
-    return KinematicallySimulatedPlanExecutor(StatechartContext(world=scene.world))
+    return KinematicallySimulatedPlanExecutor(
+        context=StatechartContext(world=scene.world)
+    )
 
 
 def lower_the_box(executor: PlanExecutor, scene: SlidingBoxWorld) -> Statechart:

@@ -102,10 +102,12 @@ class SmallPlan:
         :param context: The world and the robot that performs the plan.
         :return: The plan, its action expanded; no node has run.
         """
-        executor = KinematicallySimulatedPlanExecutor(context.take_statechart_context())
+        executor = KinematicallySimulatedPlanExecutor(
+            context=context.take_statechart_context()
+        )
         root = Sequence(nodes=[action])
         statechart = Statechart(context=executor.context)
-        statechart.add_node(root)
+        statechart.add_node(node=root)
         executor.prepare(statechart)
         return cls(
             executor=executor, root=root, action=action, motion=action.children[0]
@@ -156,8 +158,8 @@ class HeightChart:
         """
         executor = StatechartExecutor(
             context=StatechartContext.with_extensions(
-                world,
-                [
+                world=world,
+                extensions=[
                     MotionControlContext(
                         qp_controller_config=QPControllerConfig.create_with_simulation_defaults()
                     )
