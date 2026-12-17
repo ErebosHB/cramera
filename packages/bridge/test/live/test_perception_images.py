@@ -24,6 +24,13 @@ from cramera_bridge.live.perception_images import (
 )
 from cramera_bridge.performing import TaskContext
 from cramera_protocol.bundle.scene import PerceptionImageSource
+from coraplex.datastructures.enums import PerceptionSource
+from coraplex.perception import PerceivingNode
+from cramera_bridge.live.plan import PerformedPlan
+from cramera_bridge.live.perception_images import PerceptionImages
+from cramph.composites import Sequence
+from cramph.node import EndedByOwner
+from cramph.statechart import Statechart
 from cramph.data_types import LifeCycleValue
 from semantic_digital_twin.datastructures.field_of_view import FieldOfView
 from semantic_digital_twin.datastructures.prefixed_name import PrefixedName
@@ -50,7 +57,7 @@ class ForwardCamera:
     Stands in for a robot's camera: it looks along the world's x axis from the root.
     """
 
-    root_T_forward_view: HomogeneousTransformationMatrix
+    world_T_forward_view: HomogeneousTransformationMatrix
     """
     The camera's pose, its x axis along the direction it looks.
     """
@@ -325,3 +332,46 @@ def test_a_padded_row_is_cut_to_the_image_s_width():
 def test_an_image_in_another_encoding_or_short_of_data_is_not_read():
     assert RawImage("32FC1", width=1, height=1, step=4, data=bytes(4)).rgb() is None
     assert RawImage("rgb8", width=2, height=2, step=6, data=bytes(6)).rgb() is None
+
+
+# %% a perception step that reports no objects
+
+
+@dataclass(eq=False, repr=False, kw_only=True)
+class SeatCheck(EndedByOwner, PerceivingNode):
+    """
+    Stands in for a perception step that asks RoboKudo something other than an object
+    query, such as which seats are free, and reports no objects.
+    """
+
+    answered_by: PerceptionSource = PerceptionSource.ROBOKUDO
+
+
+def checked_seats(robot_world, camera: FixedCamera) -> tuple:
+    """
+    :return: A plan of one seat check whose images the camera takes, and the check.
+    """
+    context = TaskContext(robot_world.world, robot_world.robot)
+    check = SeatCheck()
+    statechart = Statechart(context=context.take_statechart_context())
+    statechart.add_node(node=Sequence(nodes=[check]))
+    plan = PerformedPlan(
+        statechart=statechart,
+        plan_nodes=list(statechart.top_level_nodes),
+        number=1,
+        robot=None,
+        images=PerceptionImages(cameras=[camera]),
+    )
+    return plan, check
+
+
+def test_a_step_that_reports_no_objects_still_keeps_its_images(robot_world):
+    camera = FixedCamera()
+    plan, check = checked_seats(robot_world, camera)
+    plan.observe_ended(check, set())
+    (image,) = plan.images.of_step(plan.identifier(check))
+    assert (image.image.title, image.image.source) == (
+        "Annotator",
+        PerceptionImageSource.ROBOKUDO,
+    )
+    assert plan.perceived == {}

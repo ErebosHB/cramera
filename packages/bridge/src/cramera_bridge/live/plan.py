@@ -21,7 +21,7 @@ from cramera_bridge.live.recording import RunningAction
 from cramera_bridge.live.world_model import ObjectKey
 from cramera_bridge.robots import RobotRoster
 from cramera_protocol.live_messages import ConstraintObservation, LivePlan, LivePlanNode
-from coraplex.perception import PerceptionTask
+from coraplex.perception import PerceivingNode, PerceptionTask
 from coraplex.plans.context_extensions import RobotAccess
 from coraplex.robot_plans.actions.base import Action
 from cramph.composites import StatementNode
@@ -513,22 +513,31 @@ class PerformedPlan:
     def is_perception(node: StatechartNode) -> bool:
         """
         :param node: A node of the plan.
-        :return: Whether it is a perception step: the node that answers a perception
-            query.
+        :return: Whether it is a perception step: a node that asks a perception source,
+            such as an object query, a check of free seats or the tracking of a face.
         """
-        return isinstance(node, PerceptionTask)
+        return isinstance(node, PerceivingNode)
 
     def observe_ended(self, node: StatechartNode, object_keys: Set[str]) -> None:
         """
-        Keep what a perception step reported when it ends: the objects of the queried
-        kind in the queried region that the robot's camera sees, once the detection was
-        applied to the world, and the images of what it saw; a step that failed reported
-        nothing, but its images show what it saw instead.
+        Keep what a perception step reported when it ends: for an object query the
+        objects of the queried kind in the queried region that the robot's camera sees,
+        once the detection was applied to the world, and for every step the images of
+        what it saw; a step that failed reported nothing, but its images show what it saw.
 
         :param node: A node of the plan that ended.
         :param object_keys: The keys of the published objects.
         """
         if not self.is_perception(node):
+            return
+        if not isinstance(node, PerceptionTask):
+            access = node.context.get_extension(extension_type=RobotAccess)
+            self.images.observe_ended(
+                self.identifier(node),
+                node.context.world,
+                None if access is None else access.robot,
+                [],
+            )
             return
         query = node.query
         succeeded = node.life_cycle_state is LifeCycleValue.SUCCEEDED

@@ -74,6 +74,12 @@ class DemoOnboarding:
     Whether segmind's detectors watch the run and the bundle lists what they saw.
     """
 
+    reads_robokudo_images: bool = False
+    """
+    Whether the images RoboKudo's pipelines publish are kept with the perception steps,
+    which needs RoboKudo running with its visualizer.
+    """
+
     adds_a_run: bool = False
     """
     Whether the run joins the runs of a bundle that already holds the name in the
@@ -105,7 +111,7 @@ class DemoOnboarding:
             port=ONBOARDING_PORT,
             locations=self.locations,
             read_ros_markers=False,
-            read_robokudo_images=False,
+            read_robokudo_images=self.reads_robokudo_images,
             detect_events=self.detect_events,
         )
         self.visualizations.append(visualization)

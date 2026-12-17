@@ -185,6 +185,11 @@ class OnboardArgument(StrEnum):
     Let segmind's detectors watch the run.
     """
 
+    ROBOKUDO_IMAGES = "--robokudo-images"
+    """
+    Sets :attr:`~cramera_bridge.onboarding.DemoOnboarding.reads_robokudo_images`.
+    """
+
     ADD_RUN = "--add-run"
     """
     Record the demo again into the bundle of the same name, adding the run to its plan
@@ -235,6 +240,11 @@ class OnboardCommand:
             help="let segmind's detectors watch the run",
         )
         parser.add_argument(
+            OnboardArgument.ROBOKUDO_IMAGES,
+            action="store_true",
+            help="keep the images RoboKudo's pipelines publish with the perception steps",
+        )
+        parser.add_argument(
             OnboardArgument.ADD_RUN,
             action="store_true",
             help="record a further run into the bundle of the same name",
@@ -258,6 +268,7 @@ class OnboardCommand:
                 ),
                 task=options.task,
                 detect_events=options.detect_events,
+                reads_robokudo_images=options.robokudo_images,
                 adds_a_run=options.add_run,
             )
         )
@@ -266,8 +277,8 @@ class OnboardCommand:
 def onboard(arguments: Optional[Sequence[str]] = None) -> None:
     """
     ``cramera-onboard demo.py --name NAME [--shared] [--task TEXT] [--detect-events]
-    [--add-run] [arguments] [-- demo options]``: run a demo and save its run as a scene
-    bundle.
+    [--robokudo-images] [--add-run] [arguments] [-- demo options]``: run a demo and save
+    its run as a scene bundle, with what it printed to its terminal.
 
     :param arguments: The arguments, or None for the process's.
     """
